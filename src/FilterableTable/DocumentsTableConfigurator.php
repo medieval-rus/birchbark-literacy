@@ -29,6 +29,7 @@ use App\Entity\Document\Document;
 use App\Services\Document\Formatter\DocumentFormatterInterface;
 use Symfony\Component\Routing\RouterInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Twig\Environment;
 use Vyfony\Bundle\FilterableTableBundle\Filter\Configurator\FilterConfiguratorInterface;
 use Vyfony\Bundle\FilterableTableBundle\Filter\Configurator\Routing\RouteConfiguration;
 use Vyfony\Bundle\FilterableTableBundle\Table\Checkbox\CheckboxHandlerInterface;
@@ -40,17 +41,20 @@ final class DocumentsTableConfigurator extends AbstractTableConfigurator
 {
     private DocumentFormatterInterface $formatter;
     private TranslatorInterface $translator;
+    private Environment $twig;
 
     public function __construct(
         RouterInterface $router,
         FilterConfiguratorInterface $filterConfigurator,
         DocumentFormatterInterface $formatter,
-        TranslatorInterface $translator
+        TranslatorInterface $translator,
+        Environment $twig
     ) {
         parent::__construct($router, $filterConfigurator);
 
         $this->formatter = $formatter;
         $this->translator = $translator;
+        $this->twig = $twig;
     }
 
     protected function getListRoute(): RouteConfiguration
@@ -124,9 +128,13 @@ final class DocumentsTableConfigurator extends AbstractTableConfigurator
                 ->setLabel('controller.document.list.table.column.town')
                 ->setValueExtractor(fn (Document $document): string => $this->formatter->getTown($document)),
             (new ColumnMetadata())
-                ->setName('town')
+                ->setName('description')
                 ->setLabel('controller.document.list.table.column.description')
-                ->setValueExtractor(fn (Document $document): string => $this->formatter->getDescription($document)),
+                ->setIsRaw(true)
+                ->setValueExtractor(fn (Document $document): string => $this->twig->render(
+                    'site/document/_catalog_description.html.twig',
+                    ['description' => $this->formatter->getDescription($document), 'document' => $document]
+                )),
         ];
     }
 

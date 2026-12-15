@@ -72,6 +72,10 @@ menu:
       label: Места хранения
     scribe:
       label: Писцы
+    scribeBlock:
+      label: Блоки грамот
+    documentScribeBlock:
+      label: Принадлежность к блоку
     document:
       label: Грамоты
     documentText:
@@ -175,6 +179,11 @@ list:
     fields:
       id: Внутренний идентификатор
       name: Имя писца
+  scribeBlock:
+    fields:
+      name: Название
+      slug: URL-идентификатор
+      memberships: Грамоты
   document:
     fields:
       id: Внутренний идентификатор
@@ -314,6 +323,19 @@ form:
     section:
       name:
         label: Имя
+  scribeBlock:
+    fields:
+      name: Название
+      slug: URL-идентификатор
+      description: Научное описание
+    section:
+      block:
+        label: Блок грамот
+  documentScribeBlock:
+    fields:
+      document: Грамота
+      block: Блок
+      note: Примечание к атрибуции
   document:
     tab:
       basicInformation:
@@ -348,6 +370,8 @@ form:
       isPartOfCorpus: Часть корпуса
       isPreliminaryPublication: Предварительная публикация
       scribe: Писец
+      authorSex: Пол автора
+      scribeBlockMemberships: Блоки грамот
       stateOfPreservation: Сохранность
       wayOfWriting: Способ письма
       conventionalDate: Условная дата
@@ -557,6 +581,10 @@ storagePlace_list: Места хранения
 storagePlace_create: Добавить новое место хранения
 storagePlace_delete: Удалить место хранения
 scribe_list: Писцы
+scribeBlock_list: Блоки грамот
+scribeBlock_create: Добавить блок
+scribeBlock_edit: Редактировать блок
+scribeBlock_delete: Удалить блок
 scribe_create: Добавить нового писца
 scribe_delete: Удалить писца
 document_list: Берестяные грамоты

@@ -25,8 +25,10 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Entity\Document\AuthorSex;
 use App\Entity\Document\Document;
 use App\Repository\Content\PostRepository;
+use App\Services\Document\ScribeBlockNotation;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
@@ -72,12 +74,21 @@ final class DocumentController extends AbstractController
             throw $this->createNotFoundException();
         }
 
+        $blocks = $document->getScribeBlockMemberships()->map(
+            static fn ($entry): string => $entry->getBlock()->getName()
+        );
+
         return $this->render(
             'site/document/show.html.twig',
             [
                 'translationContext' => 'controller.document.show',
                 'assetsContext' => 'document/show',
                 'document' => $document,
+                'authorSexLabel' => AuthorSex::LABELS[$document->getAuthorSex() ?? ''] ?? null,
+                'nonStratigraphicalDate' => ScribeBlockNotation::withoutDisplayedBlocks(
+                    $document->getNonStratigraphicalDate() ?? '',
+                    $blocks->toArray()
+                ),
             ]
         );
     }

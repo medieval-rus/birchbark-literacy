@@ -43,6 +43,7 @@ sonata_admin:
           - admin.conventional_date_cell
           - admin.town
           - admin.scribe
+          - admin.scribe_block
         roles: [ROLE_EDITOR]
       contentAspect:
         label_catalogue: admin
@@ -243,6 +244,19 @@ services:
       - [setLabelTranslatorStrategy, ['@sonata.admin.label.strategy.noop']]
     tags:
       - { name: sonata.admin, manager_type: orm, default: true }
+  admin.scribe_block:
+    class: App\Admin\Document\ScribeBlockAdmin
+    arguments: [null, App\Entity\Document\ScribeBlock, null]
+    calls:
+      - [setLabelTranslatorStrategy, ['@sonata.admin.label.strategy.noop']]
+      - [setTemplate, [edit, admin/document/scribe_block_edit.html.twig]]
+    tags:
+      - { name: sonata.admin, manager_type: orm }
+  admin.document_scribe_block:
+    class: App\Admin\Document\DocumentScribeBlockAdmin
+    arguments: [null, App\Entity\Document\DocumentScribeBlock, null]
+    tags:
+      - { name: sonata.admin, manager_type: orm, show_in_dashboard: false }
   admin.content_element:
     class: App\Admin\Document\ContentElementAdmin
     arguments: [null, App\Entity\Document\ContentElement, null]

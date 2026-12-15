@@ -92,12 +92,18 @@ controller:
         storagePlace: Место хранения
         text: Текст
         translation: Перевод
+        scribeBlock: Блок грамот
+        authorSex: Пол автора
     show:
       documentAdmin: Редактировать грамоту в админке
       textAdmin: Редактировать текст грамоты в админке
+      blockSize: 'Грамот в блоке — %count%'
       fields:
         town: Город
         description: Содержание
+        authorSex: Пол автора
+        scribeBlock: Блок
+        scribeBlocks: Блоки
         conventionalDate: Условная дата
         contentCategory: Категория
         genre: Жанр
