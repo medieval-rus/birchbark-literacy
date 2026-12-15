@@ -3,6 +3,7 @@
 {%- block title -%}Полная библиография берестяных грамот{%- endblock -%}
 
 {%- block page_content -%}
+    {% set bibliography_content = source('site/bibliography/full_content.html') %}
     <style>
         .eomr-full-bibliography { overflow-wrap: anywhere; }
         .eomr-full-bibliography .eomr-bibliography-content a,
@@ -39,8 +40,11 @@
                 <li><a href="#bibliography-other">Прочее</a></li>
                 <li><a href="#bibliography-old-novgorod">Древненовгородский диалект</a></li>
                 <li><a href="#bibliography-references">Сокращения</a></li>
+                {% if 'id="bibliography-versions"' in bibliography_content %}
+                    <li><a href="#bibliography-versions">История версий</a></li>
+                {% endif %}
             </ul>
         </nav>
-        {{ source('site/bibliography/full_content.html')|raw }}
+        {{ bibliography_content|raw }}
     </article>
 {%- endblock -%}

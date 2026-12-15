@@ -17,17 +17,6 @@ import pdfplumber
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "resources/bibliography/full_bibliography.pdf"
 OUTPUT = ROOT / "templates/site/bibliography/full_content.html"
-HEADINGS = {
-    "Публикации грамот",
-    "Обзоры",
-    "Поправки и интерпретации",
-    "Филология",
-    "История и археология",
-    "Типологические параллели",
-    "Прочее",
-    "Древненовгородский диалект",
-    "Сокращения",
-}
 HEADING_IDS = {
     "Публикации грамот": "publications",
     "Обзоры": "overviews",
@@ -38,6 +27,7 @@ HEADING_IDS = {
     "Прочее": "other",
     "Древненовгородский диалект": "old-novgorod",
     "Сокращения": "references",
+    "История версий": "versions",
 }
 BLOCKED_HOSTS = ("facebook.com", "novmemorial.wordpress.com")
 HIGHLIGHT_COLORS = {
@@ -122,7 +112,7 @@ def page_lines(page, page_number: int, paragraphs_by_tag: dict[int, int]) -> lis
         text = "".join(g.text for g in glyphs).strip()
         if not text:
             continue
-        kind = "heading" if text in HEADINGS else "note" if page_number <= 18 and median < 10.5 else "body"
+        kind = "heading" if text in HEADING_IDS else "note" if page_number <= 18 and median < 10.5 else "body"
         paragraph = next((paragraphs_by_tag[char["mcid"]] for char in chars
                           if char["mcid"] in paragraphs_by_tag), None)
         result.append(Line(glyphs, text, line["x0"], line["top"], kind, paragraph))
@@ -202,7 +192,7 @@ def render(glyphs: list[Glyph]) -> str:
     return "".join(out)
 
 
-def build() -> tuple[str, dict[str, int]]:
+def build(source: Path = SOURCE) -> tuple[str, dict[str, int]]:
     paragraphs: list[tuple[str, list[Glyph], tuple[str, ...]]] = []
     footnotes: list[tuple[int, list[Glyph]]] = []
     current: list[Glyph] = []
@@ -227,9 +217,7 @@ def build() -> tuple[str, dict[str, int]]:
                 footnotes.append((int(match.group(1)), clean(note_current)))
             note_current = []
 
-    with pdfplumber.open(SOURCE) as pdf:
-        if len(pdf.pages) != 72:
-            raise ValueError(f"Expected 72 pages; got {len(pdf.pages)}")
+    with pdfplumber.open(source) as pdf:
         paragraphs_by_page: dict[int, dict[int, int]] = {}
         blocks = pdf.structure_tree[0]["children"]
         for index, block in enumerate(blocks):
@@ -278,6 +266,12 @@ def build() -> tuple[str, dict[str, int]]:
             finish_note()
         finish()
 
+    headings = ["".join(g.text for g in glyphs).strip()
+                for kind, glyphs, _ in paragraphs if kind == "heading"]
+    expected_headings = list(HEADING_IDS)
+    if headings not in (expected_headings, expected_headings[:-1]):
+        raise ValueError(f"Unexpected bibliography headings: {headings}")
+
     output = ['<div class="eomr-bibliography-content">']
     counts = {"thematic": 0, "alphabetical": 0, "headings": 0, "notes": len(footnotes)}
     for kind, glyphs, classes in paragraphs:
@@ -288,7 +282,7 @@ def build() -> tuple[str, dict[str, int]]:
             if text == "Сокращения":
                 output.append('<div class="eomr-bibliography-references">')
             continue
-        if text.startswith("Базы данных:"):
+        if text.startswith(("Базы данных:", "Базы данных и корпуса:")):
             continue
         counts[kind] += 1
         rendered = render(glyphs)
