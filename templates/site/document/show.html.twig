@@ -56,7 +56,7 @@
                     <td>
                         {% for membership in document.scribeBlockMemberships %}
                             <div>
-                                <a href="{{ path('scribe_block__show', {slug: membership.block.slug}) }}">{{ membership.block.name }}</a>
+                                <a href="{{ path('document__list', {scribeBlock: [membership.block.slug]}) }}">{{ membership.block.name }}</a>
                                 {% set published = membership.block.memberships|filter(entry => entry.document.isShownOnSite)|length %}
                                 <small>({{ 'controller.document.show.blockSize'|trans({'%count%': published}) }})</small>
                                 {% if membership.note %}<div><small>{{ membership.note }}</small></div>{% endif %}

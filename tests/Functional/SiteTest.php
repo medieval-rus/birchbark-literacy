@@ -67,6 +67,7 @@ final class SiteTest extends WebTestCase
 
     public function testBlockAndAuthorSexFiltersIntersect(): void
     {
+        $this->client->disableReboot();
         $db = $this->manager->getConnection();
         $db->beginTransaction();
         try {
@@ -84,12 +85,19 @@ final class SiteTest extends WebTestCase
                     $db->insert('bb__document_scribe_block', ['document_id' => $id, 'block_id' => $blockId]);
                 }
             }
-            $this->client->request('GET', '/birchbark/document/list/', ['scribeBlock' => [$slug], 'authorSex' => ['male']]);
+            $results = $this->client->request('GET', '/birchbark/document/list/', ['scribeBlock' => [$slug], 'authorSex' => ['male']]);
             self::assertResponseIsSuccessful();
             $html = $this->client->getResponse()->getContent();
             self::assertStringContainsString('/show/novgorod/2/', $html);
             self::assertStringNotContainsString('/show/novgorod/1/', $html);
             self::assertStringNotContainsString('/show/novgorod/3/', $html);
+
+            $blockUrl = '/birchbark/document/list/?'.http_build_query(['scribeBlock' => [$slug]]);
+            self::assertSame($blockUrl, $results->selectLink('Тестовый блок')->attr('href'));
+
+            $card = $this->client->request('GET', '/birchbark/document/show/novgorod/2/');
+            self::assertResponseIsSuccessful();
+            self::assertSame($blockUrl, $card->selectLink('Тестовый блок')->attr('href'));
         } finally {
             $db->rollBack();
         }
