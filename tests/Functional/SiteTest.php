@@ -65,6 +65,36 @@ final class SiteTest extends WebTestCase
         self::assertStringContainsString('/show/novgorod/2/', $this->client->getResponse()->getContent());
     }
 
+    public function testBlockAndAuthorSexFiltersIntersect(): void
+    {
+        $db = $this->manager->getConnection();
+        $db->beginTransaction();
+        try {
+            $slug = 'test-'.bin2hex(random_bytes(6));
+            $db->insert('bb__scribe_block', ['slug' => $slug, 'name' => 'Тестовый блок']);
+            $blockId = $db->lastInsertId();
+            $documents = $db->fetchAllKeyValue(
+                "SELECT d.number, d.id FROM bb__document d JOIN bb__town t ON t.id = d.town_id
+                 WHERE t.alias = 'novgorod' AND d.number IN ('1', '2', '3') AND d.is_shown_on_site = 1"
+            );
+            self::assertCount(3, $documents);
+            foreach ($documents as $number => $id) {
+                $db->update('bb__document', ['author_sex' => 1 === (int) $number ? 'female' : 'male'], ['id' => $id]);
+                if (3 !== (int) $number) {
+                    $db->insert('bb__document_scribe_block', ['document_id' => $id, 'block_id' => $blockId]);
+                }
+            }
+            $this->client->request('GET', '/birchbark/document/list/', ['scribeBlock' => [$slug], 'authorSex' => ['male']]);
+            self::assertResponseIsSuccessful();
+            $html = $this->client->getResponse()->getContent();
+            self::assertStringContainsString('/show/novgorod/2/', $html);
+            self::assertStringNotContainsString('/show/novgorod/1/', $html);
+            self::assertStringNotContainsString('/show/novgorod/3/', $html);
+        } finally {
+            $db->rollBack();
+        }
+    }
+
     #[DataProvider('invalidFilters')]
     public function testInvalidFilterInputReturnsBadRequest(array $query): void
     {
@@ -77,6 +107,8 @@ final class SiteTest extends WebTestCase
         return [
             'SQL sort expression' => [['sortBy' => 'id DESC, (SELECT 1)']],
             'array value' => [['number' => ['2']]],
+            'unknown block' => [['scribeBlock' => ['__invalid__']]],
+            'unknown author sex' => [['authorSex' => ['__invalid__']]],
             'expired search' => [['requestId' => str_repeat('a', 32)]],
         ];
     }

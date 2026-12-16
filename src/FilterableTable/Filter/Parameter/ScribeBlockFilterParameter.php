@@ -50,20 +50,21 @@ final class ScribeBlockFilterParameter implements FilterParameterInterface, Expr
     public function getOptions(EntityManager $entityManager): array
     {
         $blocks = $entityManager->createQueryBuilder()
-            ->select('DISTINCT block')
+            ->select('DISTINCT block.slug AS slug, block.name AS name')
             ->from(ScribeBlock::class, 'block')
             ->innerJoin('block.memberships', 'membership')
             ->innerJoin('membership.document', 'document')
             ->where('document.isShownOnSite = true')
             ->orderBy('block.name', 'ASC')
-            ->getQuery()->getResult();
+            ->getQuery()->getArrayResult();
+        $labels = [self::ANY => 'Любой установленный блок'] + array_column($blocks, 'name', 'slug');
 
         return [
             'label' => 'controller.document.list.filter.scribeBlock',
             'attr' => ['data-vyfony-filterable-table-filter-parameter' => true],
-            'choices' => array_merge([self::ANY], $blocks),
-            'choice_label' => static fn ($value): string => self::ANY === $value ? 'Любой установленный блок' : (string) $value,
-            'choice_value' => static fn ($value): string => $value instanceof ScribeBlock ? $value->getSlug() : ($value ?? ''),
+            'choices' => array_keys($labels),
+            'choice_label' => static fn ($value): string => $labels[$value],
+            'choice_value' => static fn ($value): string => (string) $value,
             'choice_translation_domain' => false,
             'multiple' => true,
         ];
@@ -82,10 +83,7 @@ final class ScribeBlockFilterParameter implements FilterParameterInterface, Expr
         if (!\in_array(self::ANY, $formData, true)) {
             $subquery->innerJoin('blockFilterMembership.block', 'blockFilterBlock')
                 ->andWhere('blockFilterBlock.slug IN (:selectedBlockSlugs)');
-            $queryBuilder->setParameter('selectedBlockSlugs', array_map(
-                static fn (ScribeBlock $block): string => $block->getSlug(),
-                $formData
-            ));
+            $queryBuilder->setParameter('selectedBlockSlugs', $formData);
         }
 
         return (string) $queryBuilder->expr()->exists($subquery->getDQL());
