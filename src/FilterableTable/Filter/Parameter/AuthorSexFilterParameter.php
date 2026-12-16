@@ -51,7 +51,7 @@ final class AuthorSexFilterParameter implements FilterParameterInterface, Expres
         return [
             'label' => 'controller.document.list.filter.authorSex',
             'attr' => ['data-vyfony-filterable-table-filter-parameter' => true],
-            'choices' => array_flip(AuthorSex::LABELS) + ['Не указан' => self::UNSET],
+            'choices' => array_flip(AuthorSex::LABELS) + [AuthorSex::UNSET_LABEL => self::UNSET],
             'choice_translation_domain' => false,
             'multiple' => true,
         ];

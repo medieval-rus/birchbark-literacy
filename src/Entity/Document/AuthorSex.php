@@ -32,10 +32,12 @@ final class AuthorSex
     public const MIXED = 'mixed';
 
     public const LABELS = [
-        self::MALE => 'Мужской',
-        self::FEMALE => 'Женский',
-        self::MIXED => 'Мужской и женский',
+        self::MALE => 'мужской',
+        self::FEMALE => 'женский',
+        self::MIXED => 'мужской и женский',
     ];
+
+    public const UNSET_LABEL = 'не указан';
 
     public const CSV = [
         self::MALE => 'муж',

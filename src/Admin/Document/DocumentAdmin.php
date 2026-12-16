@@ -96,7 +96,7 @@ final class DocumentAdmin extends AbstractEntityAdmin
                     ->add('authorSex', ChoiceType::class, $this->createFormOptions('authorSex', [
                         'choices' => array_flip(AuthorSex::LABELS),
                         'choice_translation_domain' => false,
-                        'placeholder' => 'Не указан',
+                        'placeholder' => AuthorSex::UNSET_LABEL,
                         'required' => false,
                     ]))
                     ->add(
@@ -240,7 +240,9 @@ final class DocumentAdmin extends AbstractEntityAdmin
             ->add('authorSex', CallbackFilter::class, [
                 'label' => $this->getFormKeyForFieldName('authorSex'),
                 'field_type' => ChoiceType::class,
-                'field_options' => ['choices' => array_flip(AuthorSex::LABELS) + ['Указан' => 'set', 'Не указан' => 'unset']],
+                'field_options' => [
+                    'choices' => array_flip(AuthorSex::LABELS) + ['указан' => 'set', AuthorSex::UNSET_LABEL => 'unset'],
+                ],
                 'callback' => static function (ProxyQueryInterface $query, string $alias, string $field, FilterData $data): bool {
                     if (!$data->hasValue()) {
                         return false;

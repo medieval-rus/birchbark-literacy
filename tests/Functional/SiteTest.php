@@ -98,6 +98,22 @@ final class SiteTest extends WebTestCase
         ];
     }
 
+    public function testAuthorSexChoicesInSearchAndAdmin(): void
+    {
+        $labels = ['мужской', 'женский', 'мужской и женский'];
+        $search = $this->client->request('GET', '/birchbark/document/list/');
+        self::assertResponseIsSuccessful();
+        self::assertSame([...$labels, 'не указан'], $search->filter('#authorSex option')->extract(['_text']));
+
+        $this->client->loginUser($this->createUser(['ROLE_EDITOR']));
+        $list = $this->client->request('GET', '/admin/document/document/list');
+        self::assertResponseIsSuccessful();
+        self::assertSame(
+            [...$labels, 'указан', 'не указан'],
+            $list->filter('select[name="filter[authorSex][value]"] option:not([value=""])')->extract(['_text'])
+        );
+    }
+
     public function testBlockAndAuthorSexFiltersIntersect(): void
     {
         $this->client->disableReboot();
@@ -220,8 +236,12 @@ final class SiteTest extends WebTestCase
         $this->manager = static::getContainer()->get('doctrine')->getManager();
         $document = $this->manager->getRepository(\App\Entity\Document\Document::class)->findOneBy(['number' => '2']);
         $admin = static::getContainer()->get('sonata.admin.pool')->getAdminByAdminCode('admin.document');
-        $this->client->request('GET', $admin->generateObjectUrl('edit', $document));
+        $edit = $this->client->request('GET', $admin->generateObjectUrl('edit', $document));
         self::assertResponseIsSuccessful();
+        self::assertSame(
+            ['не указан', 'мужской', 'женский', 'мужской и женский'],
+            $edit->filter('select[name$="[authorSex]"] option')->extract(['_text'])
+        );
 
         $this->manager = static::getContainer()->get('doctrine')->getManager();
         $post = (new Post())->setTitle('PHP84 regression fixture')->setBody('Before update');
