@@ -1,0 +1,16 @@
+{% extends '@SonataAdmin/CRUD/edit.html.twig' %}
+
+{% block form %}
+    {{ parent() }}
+    {% if object.memberships is not empty %}
+        <h2>Связанные грамоты</h2>
+        <ul>
+            {% for membership in object.memberships %}
+                <li>
+                    <a href="{{ path('document_document_edit', {id: membership.document.id}) }}">{{ membership.document }}</a>
+                    {% if membership.note %}<small>({{ membership.note }})</small>{% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+{% endblock %}

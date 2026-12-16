@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace App\FilterableTable;
 
 use App\Entity\Document\Document;
+use App\FilterableTable\Filter\Parameter\AuthorSexFilterParameter;
 use App\FilterableTable\Filter\Parameter\ContentCategoryFilterParameter;
 use App\FilterableTable\Filter\Parameter\ConventionalDateFinalYearFilterParameter;
 use App\FilterableTable\Filter\Parameter\ConventionalDateInitialYearFilterParameter;
@@ -34,6 +35,7 @@ use App\FilterableTable\Filter\Parameter\GenreFilterParameter;
 use App\FilterableTable\Filter\Parameter\LanguageFilterParameter;
 use App\FilterableTable\Filter\Parameter\NumberFilterParameter;
 use App\FilterableTable\Filter\Parameter\OriginalTextFilterParameter;
+use App\FilterableTable\Filter\Parameter\ScribeBlockFilterParameter;
 use App\FilterableTable\Filter\Parameter\StateOfPreservationFilterParameter;
 use App\FilterableTable\Filter\Parameter\StoragePlaceFilterParameter;
 use App\FilterableTable\Filter\Parameter\TownFilterParameter;
@@ -65,6 +67,8 @@ final class DocumentsFilterConfigurator extends AbstractFilterConfigurator
     private TranslationFilterParameter $translationFilterParameter;
     private StoragePlaceFilterParameter $storagePlaceFilterParameter;
     private WayOfWritingFilterParameter $wayOfWritingFilterParameter;
+    private ScribeBlockFilterParameter $scribeBlockFilterParameter;
+    private AuthorSexFilterParameter $authorSexFilterParameter;
 
     public function __construct(
         DocumentComparerInterface $documentComparer,
@@ -80,7 +84,9 @@ final class DocumentsFilterConfigurator extends AbstractFilterConfigurator
         OriginalTextFilterParameter $originalTextFilterParameter,
         TranslationFilterParameter $translationFilterParameter,
         StoragePlaceFilterParameter $storagePlaceFilterParameter,
-        WayOfWritingFilterParameter $wayOfWritingFilterParameter
+        WayOfWritingFilterParameter $wayOfWritingFilterParameter,
+        ScribeBlockFilterParameter $scribeBlockFilterParameter,
+        AuthorSexFilterParameter $authorSexFilterParameter
     ) {
         $this->documentComparer = $documentComparer;
         $this->townFilterParameter = $townFilterParameter;
@@ -96,6 +102,8 @@ final class DocumentsFilterConfigurator extends AbstractFilterConfigurator
         $this->translationFilterParameter = $translationFilterParameter;
         $this->storagePlaceFilterParameter = $storagePlaceFilterParameter;
         $this->wayOfWritingFilterParameter = $wayOfWritingFilterParameter;
+        $this->scribeBlockFilterParameter = $scribeBlockFilterParameter;
+        $this->authorSexFilterParameter = $authorSexFilterParameter;
     }
 
     public function createSubmitButtonOptions(): array
@@ -171,6 +179,8 @@ final class DocumentsFilterConfigurator extends AbstractFilterConfigurator
             $this->languageFilterParameter,
             $this->storagePlaceFilterParameter,
             $this->wayOfWritingFilterParameter,
+            $this->scribeBlockFilterParameter,
+            $this->authorSexFilterParameter,
             $this->originalTextFilterParameter,
             $this->translationFilterParameter,
         ];

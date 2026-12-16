@@ -31,6 +31,8 @@ use App\Repository\Document\DocumentRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
  * @ORM\Table(
@@ -93,6 +95,15 @@ class Document
      * @ORM\JoinColumn(name="scribe_id", referencedColumnName="id")
      */
     private $scribe;
+
+    /** @ORM\Column(type="string", length=16, nullable=true) */
+    private ?string $authorSex = null;
+
+    /**
+     * @ORM\OneToMany(targetEntity=DocumentScribeBlock::class, mappedBy="document", cascade={"persist"}, orphanRemoval=true)
+     * @Assert\Valid
+     */
+    private Collection $scribeBlockMemberships;
 
     /**
      * @var StateOfPreservation|null
@@ -216,6 +227,7 @@ class Document
         $this->isPartOfCorpus = true;
         $this->materialElements = new ArrayCollection();
         $this->contentElements = new ArrayCollection();
+        $this->scribeBlockMemberships = new ArrayCollection();
         $this->dndVolumes = new ArrayCollection();
         $this->ngbVolumes = new ArrayCollection();
         $this->literature = new ArrayCollection();
@@ -231,6 +243,59 @@ class Document
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    public function getAuthorSex(): ?string
+    {
+        return $this->authorSex;
+    }
+
+    public function setAuthorSex(?string $authorSex): void
+    {
+        if (null !== $authorSex && !isset(AuthorSex::LABELS[$authorSex])) {
+            throw new \InvalidArgumentException('Invalid author sex.');
+        }
+
+        $this->authorSex = $authorSex;
+    }
+
+    /** @return Collection|DocumentScribeBlock[] */
+    public function getScribeBlockMemberships(): Collection
+    {
+        return $this->scribeBlockMemberships;
+    }
+
+    public function addScribeBlockMembership(DocumentScribeBlock $membership): void
+    {
+        if (!$this->scribeBlockMemberships->contains($membership)) {
+            $membership->setDocument($this);
+            $this->scribeBlockMemberships->add($membership);
+        }
+    }
+
+    public function removeScribeBlockMembership(DocumentScribeBlock $membership): void
+    {
+        if ($this->scribeBlockMemberships->removeElement($membership)) {
+            $membership->setDocument(null);
+        }
+    }
+
+    /** @Assert\Callback */
+    public function validateScribeBlocks(ExecutionContextInterface $context): void
+    {
+        $blocks = [];
+        foreach ($this->scribeBlockMemberships as $index => $membership) {
+            $id = $membership->getBlock() ? $membership->getBlock()->getId() : null;
+            if (null === $id) {
+                continue;
+            }
+            if (isset($blocks[$id])) {
+                $context->buildViolation('Выберите каждый блок один раз.')
+                    ->atPath(sprintf('scribeBlockMemberships[%s].block', $index))
+                    ->addViolation();
+            }
+            $blocks[$id] = true;
+        }
     }
 
     public function getNumber(): ?string

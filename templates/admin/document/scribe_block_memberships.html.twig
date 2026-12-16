@@ -1,0 +1,13 @@
+{% extends '@SonataAdmin/CRUD/base_list_field.html.twig' %}
+
+{% block field %}
+    {{ value|length }}
+    {% if value is not empty %}
+        <details>
+            <summary>Связанные грамоты</summary>
+            {% for membership in value %}
+                <a href="{{ path('document_document_edit', {id: membership.document.id}) }}">{{ membership.document }}</a>{% if not loop.last %}, {% endif %}
+            {% endfor %}
+        </details>
+    {% endif %}
+{% endblock %}

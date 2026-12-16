@@ -27,13 +27,21 @@ namespace App\Admin\Document;
 
 use App\Admin\AbstractEntityAdmin;
 use App\DataStorage\DataStorageManagerInterface;
+use App\Entity\Document\AuthorSex;
+use App\Entity\Document\ScribeBlock;
 use Doctrine\ORM\EntityRepository;
 use Knp\Menu\ItemInterface;
 use Sonata\AdminBundle\Admin\AdminInterface;
+use Sonata\AdminBundle\Datagrid\DatagridMapper;
 use Sonata\AdminBundle\Datagrid\ListMapper;
+use Sonata\AdminBundle\Filter\Model\FilterData;
 use Sonata\AdminBundle\Form\FormMapper;
+use Sonata\DoctrineORMAdminBundle\Datagrid\ProxyQueryInterface;
+use Sonata\DoctrineORMAdminBundle\Filter\CallbackFilter;
 use Sonata\Form\Type\CollectionType;
+use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 
 final class DocumentAdmin extends AbstractEntityAdmin
 {
@@ -85,6 +93,22 @@ final class DocumentAdmin extends AbstractEntityAdmin
                         $this->createFormOptions('isPreliminaryPublication', ['required' => false])
                     )
                     ->add('scribe', null, $this->createFormOptions('scribe'))
+                    ->add('authorSex', ChoiceType::class, $this->createFormOptions('authorSex', [
+                        'choices' => array_flip(AuthorSex::LABELS),
+                        'choice_translation_domain' => false,
+                        'placeholder' => 'Не указан',
+                        'required' => false,
+                    ]))
+                    ->add(
+                        'scribeBlockMemberships',
+                        CollectionType::class,
+                        $this->createFormOptions('scribeBlockMemberships', [
+                            'required' => false,
+                            'by_reference' => false,
+                            'type_options' => ['delete' => true],
+                        ]),
+                        ['edit' => 'inline', 'inline' => 'table', 'admin_code' => 'admin.document_scribe_block']
+                    )
                     ->add('stateOfPreservation', null, $this->createFormOptions('stateOfPreservation'))
                     ->add('wayOfWriting', null, $this->createFormOptions('wayOfWriting'))
                 ->end()
@@ -176,6 +200,61 @@ final class DocumentAdmin extends AbstractEntityAdmin
                 ->end()
             ->end()
         ;
+    }
+
+    protected function configureDatagridFilters(DatagridMapper $filter): void
+    {
+        $filter
+            ->add('scribeBlockMemberships', CallbackFilter::class, [
+                'label' => $this->getFormKeyForFieldName('scribeBlockMemberships'),
+                'field_type' => EntityType::class,
+                'field_options' => [
+                    'class' => ScribeBlock::class,
+                    'choice_label' => 'name',
+                    'query_builder' => static fn (EntityRepository $repository) => $repository->createQueryBuilder('block')->orderBy('block.name', 'ASC'),
+                ],
+                'callback' => static function (ProxyQueryInterface $query, string $alias, string $field, FilterData $data): bool {
+                    if (!$data->hasValue()) {
+                        return false;
+                    }
+                    $query->innerJoin($alias.'.scribeBlockMemberships', 'adminSelectedBlock')
+                        ->andWhere('adminSelectedBlock.block = :chosenAdminBlock')
+                        ->setParameter('chosenAdminBlock', $data->getValue());
+
+                    return true;
+                },
+            ])
+            ->add('hasScribeBlock', CallbackFilter::class, [
+                'label' => 'Принадлежность к блоку',
+                'field_type' => ChoiceType::class,
+                'field_options' => ['choices' => ['Установлена' => 'yes', 'Не установлена' => 'no']],
+                'callback' => static function (ProxyQueryInterface $query, string $alias, string $field, FilterData $data): bool {
+                    if (!$data->hasValue()) {
+                        return false;
+                    }
+                    $query->andWhere($alias.'.scribeBlockMemberships IS '.('yes' === $data->getValue() ? 'NOT ' : '').'EMPTY');
+
+                    return true;
+                },
+            ])
+            ->add('authorSex', CallbackFilter::class, [
+                'label' => $this->getFormKeyForFieldName('authorSex'),
+                'field_type' => ChoiceType::class,
+                'field_options' => ['choices' => array_flip(AuthorSex::LABELS) + ['Указан' => 'set', 'Не указан' => 'unset']],
+                'callback' => static function (ProxyQueryInterface $query, string $alias, string $field, FilterData $data): bool {
+                    if (!$data->hasValue()) {
+                        return false;
+                    }
+                    $value = $data->getValue();
+                    if ('set' === $value || 'unset' === $value) {
+                        $query->andWhere($alias.'.authorSex IS '.('set' === $value ? 'NOT ' : '').'NULL');
+                    } else {
+                        $query->andWhere($alias.'.authorSex = :adminAuthorSex')->setParameter('adminAuthorSex', $value);
+                    }
+
+                    return true;
+                },
+            ]);
     }
 
     protected function configureTabMenu(ItemInterface $menu, string $action, ?AdminInterface $childAdmin = null): void

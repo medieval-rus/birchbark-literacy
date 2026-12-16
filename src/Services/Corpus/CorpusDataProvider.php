@@ -27,9 +27,11 @@ namespace App\Services\Corpus;
 
 use App\Entity\Bibliography\BibliographicRecord;
 use App\Entity\Bibliography\FileSupplement;
+use App\Entity\Document\AuthorSex;
 use App\Entity\Document\ContentCategory;
 use App\Entity\Document\ContentElement;
 use App\Entity\Document\Document;
+use App\Entity\Document\DocumentScribeBlock;
 use App\Entity\Document\Genre;
 use App\Entity\Document\Language;
 use App\Entity\Document\MaterialElement;
@@ -245,6 +247,10 @@ final class CorpusDataProvider implements CorpusDataProviderInterface
                 )
             ),
             '__num__' => $document->getId(),
+            'scribe_block' => implode(' | ', $document->getScribeBlockMemberships()->map(
+                static fn (DocumentScribeBlock $entry): string => $entry->getBlock()->getName()
+            )->toArray()),
+            'sex' => AuthorSex::CSV[$document->getAuthorSex() ?? ''] ?? null,
         ];
     }
 

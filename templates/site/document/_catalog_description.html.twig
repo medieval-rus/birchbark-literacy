@@ -1,0 +1,10 @@
+{{- description -}}
+{% if document.scribeBlockMemberships is not empty %}
+    <div><small>
+        {% for membership in document.scribeBlockMemberships %}
+            <a href="{{ path('scribe_block__show', {slug: membership.block.slug}) }}">{{ membership.block.name }}</a>
+            {%- if membership.note %} ({{ membership.note }}){% endif -%}
+            {%- if not loop.last %}, {% endif -%}
+        {% endfor %}
+    </small></div>
+{% endif %}

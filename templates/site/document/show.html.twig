@@ -47,11 +47,31 @@
             {{ self.format_text_row(translationContext, 'town', documentFormatter.town(document)) }}
             {{ self.format_text_row(translationContext, 'conventionalDate', documentFormatter.conventionalDateWithDescription(document)) }}
             {{ self.format_text_row(translationContext, 'stratigraphicalDate', document.stratigraphicalDate) }}
-            {{ self.format_text_row(translationContext, 'nonStratigraphicalDate', document.nonStratigraphicalDate) }}
+            {% if nonStratigraphicalDate or not document.nonStratigraphicalDate %}
+                {{ self.format_text_row(translationContext, 'nonStratigraphicalDate', nonStratigraphicalDate) }}
+            {% endif %}
+            {% if document.scribeBlockMemberships is not empty %}
+                <tr>
+                    <th scope="row">{{ self.translate_field_label(translationContext, document.scribeBlockMemberships|length > 1 ? 'scribeBlocks' : 'scribeBlock') }}</th>
+                    <td>
+                        {% for membership in document.scribeBlockMemberships %}
+                            <div>
+                                <a href="{{ path('scribe_block__show', {slug: membership.block.slug}) }}">{{ membership.block.name }}</a>
+                                {% set published = membership.block.memberships|filter(entry => entry.document.isShownOnSite)|length %}
+                                <small>({{ 'controller.document.show.blockSize'|trans({'%count%': published}) }})</small>
+                                {% if membership.note %}<div><small>{{ membership.note }}</small></div>{% endif %}
+                            </div>
+                        {% endfor %}
+                    </td>
+                </tr>
+            {% endif %}
             {{ self.format_text_row(translationContext, 'stateOfPreservation', document.stateOfPreservation ? document.stateOfPreservation.name) }}
             {{ self.format_text_row(translationContext, 'excavation', documentFormatter.excavation(document)) }}
             {{ self.format_text_row(translationContext, 'contentCategory', documentFormatter.contentCategory(document)) }}
             {{ self.format_text_row(translationContext, 'genre', documentFormatter.genre(document)) }}
+            {% if authorSexLabel %}
+                {{ self.format_text_row(translationContext, 'authorSex', authorSexLabel) }}
+            {% endif %}
             {{ self.format_text_row(translationContext, 'description', documentFormatter.description(document)) }}
             {{ self.format_text_row(translationContext, 'dndVolumes', documentFormatter.dnd(document)) }}
             {{ self.format_text_row(translationContext, 'ngbVolumes', documentFormatter.ngb(document)) }}
@@ -126,7 +146,7 @@
     {% import _self as self %}
 
     {%- set downloadFontLinkContent -%}
-        <br><a href="/build/fonts/novgorod-unicode-2012/novgorod-unicode-2012.ttf" target="_blank">({{ 'downloadFont'|transWithContext(translationContext) }})</a>
+        <br><a href="/build/fonts/novgorod-unicode-2012/Novgorod_upd3.ttf" target="_blank">({{ 'downloadFont'|transWithContext(translationContext) }})</a>
     {%- endset -%}
 
     {{ (self.translate_field_label(translationContext, labelTranslationKey) ~ downloadFontLinkContent)|raw }}
