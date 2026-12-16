@@ -65,6 +65,39 @@ final class SiteTest extends WebTestCase
         self::assertStringContainsString('/show/novgorod/2/', $this->client->getResponse()->getContent());
     }
 
+    #[DataProvider('authorSexLabels')]
+    public function testAuthorSexOnDocumentCard(?string $sex, ?string $label): void
+    {
+        $db = $this->manager->getConnection();
+        $db->beginTransaction();
+        try {
+            $db->executeStatement(
+                "UPDATE bb__document SET author_sex = ? WHERE number = '2' AND town_id = (SELECT id FROM bb__town WHERE alias = 'novgorod')",
+                [$sex]
+            );
+            $card = $this->client->request('GET', '/birchbark/document/show/novgorod/2/');
+            self::assertResponseIsSuccessful();
+            $value = $card->filterXPath('//tr[th[normalize-space(.)="Пол автора"]]/td');
+            if (null === $label) {
+                self::assertCount(0, $value);
+            } else {
+                self::assertSame($label, $value->text());
+            }
+        } finally {
+            $db->rollBack();
+        }
+    }
+
+    public static function authorSexLabels(): array
+    {
+        return [
+            ['male', 'мужской'],
+            ['female', 'женский'],
+            ['mixed', 'мужской и женский'],
+            [null, null],
+        ];
+    }
+
     public function testBlockAndAuthorSexFiltersIntersect(): void
     {
         $this->client->disableReboot();

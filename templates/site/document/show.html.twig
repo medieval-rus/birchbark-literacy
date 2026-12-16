@@ -70,7 +70,7 @@
             {{ self.format_text_row(translationContext, 'contentCategory', documentFormatter.contentCategory(document)) }}
             {{ self.format_text_row(translationContext, 'genre', documentFormatter.genre(document)) }}
             {% if authorSexLabel %}
-                {{ self.format_text_row(translationContext, 'authorSex', authorSexLabel) }}
+                {{ self.format_text_row(translationContext, 'authorSex', authorSexLabel|lower) }}
             {% endif %}
             {{ self.format_text_row(translationContext, 'description', documentFormatter.description(document)) }}
             {{ self.format_text_row(translationContext, 'dndVolumes', documentFormatter.dnd(document)) }}
